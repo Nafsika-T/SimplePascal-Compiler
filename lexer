@@ -1,0 +1,126 @@
+%{
+	#include <stdio.h>
+	#include <stdlib.h>
+	#include <stdbool.h>
+	#include <string.h>
+	#include "extra/hashtbl.h" 
+	#include "extra/hashtbl.c" 
+	#include "extra/settings.h"
+	#include "y.tab.h"
+	extern int yylex();
+
+	char str_arr[256];
+
+	int scope=0;
+	HASHTBL *hashtbl;
+
+%}
+
+%option noyywrap
+%option case-insensitive
+%x  STRING
+%x COMMENT
+ICONST  ((OH)?[1-9][0-9A-F]*|OB?1[01]*|0)
+
+%%
+
+"PROGRAM"	{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_PROGRAM; }
+"CONST"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_CONST;}
+"TYPE"		{	hashtbl_insert(hashtbl,yytext,"key-word");  return T_TYPE;}
+"ARRAY"		{	hashtbl_insert(hashtbl,yytext,"key-word");  return T_ARRAY;}
+"SET"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_SET;}
+"OF"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_OF;}
+"RECORD"	{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_RECORD;}
+"VAR"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_VAR;}
+"FORWARD"	{ 	hashtbl_insert(hashtbl,yytext,"key-word");	return T_FORWARD;}
+"FUNCTION"	{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_FUNCTION;}
+"PROCEDURE"	{ 	hashtbl_insert(hashtbl,yytext,"key-word");	return T_PROCEDURE;}
+"INTEGER"	{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_INTEGER;}
+"REAL"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_REAL;}
+"BOOLEAN"	{ 	hashtbl_insert(hashtbl,yytext,"key-word");	return T_BOOLEAN;}
+"CHAR"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_CHAR;}
+"BEGIN"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_BEGIN;}
+"END"		{	hashtbl_insert(hashtbl,yytext,"key-word"); 	return T_END;}
+"IF"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_IF;}
+"THEN"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_THEN;}
+"ELSE"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_ELSE;}
+"WHILE"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_WHILE;}
+"DO"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_DO;}
+"FOR"		{	hashtbl_insert(hashtbl,yytext,"key-word");  return T_FOR;}
+"DOWNTO"	{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_DOWNTO;}
+"TO"		{ 	hashtbl_insert(hashtbl,yytext,"key-word");  return T_TO;}
+"WITH"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_WITH;}
+"READ"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_READ;}
+"WRITE"		{	hashtbl_insert(hashtbl,yytext,"key-word");	return T_WRITE;}
+
+"TRUE"		{	hashtbl_insert(hashtbl,yytext,"key-word");  return T_BCONST;}
+"FALSE"		{ 	hashtbl_insert(hashtbl,yytext,"key-word");  return T_BCONST;}
+
+
+
+\"			{strcpy(str_arr,""); BEGIN(STRING);}
+<STRING>\" 	{BEGIN(INITIAL);  yytext=str_arr;	hashtbl_insert(hashtbl,yytext,"string");  return T_CCONST;}
+<STRING>(\\.|[^"\\])  {	strcat(str_arr,yytext); }
+<STRING>(\\\n|\\\r\n\t) {}
+<STRING>(\n|\r\n)	  {printf("ERROR");}
+
+<STRING><<EOF>>		  {printf("ERROR");	 return T_EOF;}
+
+\{			  		  {BEGIN(COMMENT);}
+<COMMENT>\}			  {BEGIN(INITIAL);}
+
+<COMMENT>.			  {}
+
+
+">="						{	hashtbl_insert(hashtbl,yytext,"RELOP");	T_RELOP;}
+"<=" 						{	hashtbl_insert(hashtbl,yytext,"RELOP");	return T_RELOP;}
+"<>"						{	hashtbl_insert(hashtbl,yytext,"RELOP");	return T_RELOP;}
+">"				            {	hashtbl_insert(hashtbl,yytext,"RELOP");  return T_RELOP;}
+"<" 					    {	hashtbl_insert(hashtbl,yytext,"RELOP");  return T_RELOP;}
+[+-]				  		{	hashtbl_insert(hashtbl,yytext,"ADDOP");	return T_ADDOP;}
+"OR" 						{	hashtbl_insert(hashtbl,yytext,"OROP");	return T_OROP;}
+"*"							{	hashtbl_insert(hashtbl,yytext,"MULDIVANDOP");	return T_MULDIVANDOP;}
+"/"   						{	hashtbl_insert(hashtbl,yytext,"MULDIVANDOP");  return T_MULDIVANDOP;}
+"DIV"   					{	hashtbl_insert(hashtbl,yytext,"MULDIVANDOP");	return T_MULDIVANDOP;}
+"MOD"  						{	hashtbl_insert(hashtbl,yytext,"MULDIVANDOP");	return T_MULDIVANDOP;}
+"AND"                       {	hashtbl_insert(hashtbl,yytext,"MULDIVANDOP");	return T_MULDIVANDOP;}
+"NOT"						{	hashtbl_insert(hashtbl,yytext,"MULDIVANDOP");	return T_NOTOP;}
+"IN"  						{	hashtbl_insert(hashtbl,yytext,"MULDIVANDOP");	return T_INOP;}
+
+
+{ICONST}	   				{	hashtbl_insert(hashtbl,yytext,"ICONST");	return T_ICONST;}
+([1-9][0-9]*|0)?\.(([1-9][0-9]*)|0)(E[-+]?[0-9])?|(([1-9][0-9]*)(E[-+]?[0-9]))|(OH[0-9A-F]*\.(([0-9A-F]*[1-9A-F])|0))|(OB[01]*\.[01]*)     {	hashtbl_insert(hashtbl,yytext,"RCONST");	return T_RCONST;}
+
+"("			{	hashtbl_insert(hashtbl,yytext,"LPAREN");	return  T_LPAREN;}
+")"			{	hashtbl_insert(hashtbl,yytext,"RPAREN");	return  T_RPAREN;}
+";"			{	hashtbl_insert(hashtbl,yytext,"SEMI");	return  T_SEMI;}
+"."			{	hashtbl_insert(hashtbl,yytext,"DOT");	return  T_DOT;}
+","			{	hashtbl_insert(hashtbl,yytext,"COMMA");	return  T_COMMA;}
+"="			{	hashtbl_insert(hashtbl,yytext,"EQU");	return  T_EQU;}
+":"			{	hashtbl_insert(hashtbl,yytext,"COLON");	return  T_COLON;}
+"["			{	hashtbl_insert(hashtbl,yytext,"LBRACK");	return  T_LBRACK;}
+"]"			{	hashtbl_insert(hashtbl,yytext,"RBRACK");	return  T_RBRACK;}
+":="		{	hashtbl_insert(hashtbl,yytext,"ASSIGN");	return  T_ASSIGN;}
+".."		{	hashtbl_insert(hashtbl,yytext,"DOTDOT");	return  T_DOTDOT;}
+
+
+[\n\f\t\r\b ]           {}
+\'[a-zA-Z0-9]]\'		{	hashtbl_insert(hashtbl,yytext,"CCONST");	return T_CCONST;}
+[%&/!#$\?@^_|~"']		{	hashtbl_insert(hashtbl,yytext,"CCONST");	return T_CCONST;}
+[\\]                    {	hashtbl_insert(hashtbl,yytext,"CCONST");	return T_CCONST;}
+
+_*[a-zA-Z][a-zA-Z0-9_]* 		   {	hashtbl_insert(hashtbl,yytext,"ID");	return T_ID;}
+
+
+<<EOF>>  				{	hashtbl_insert(hashtbl,yytext,"END OF FILE");	return T_EOF; }
+
+.    {printf("ERROR: Unknown <%s> \n",yytext);}
+
+
+%%
+
+int fromHash()
+{
+	hashtbl=hashtbl_create(10,NULL);
+	return -1;
+}

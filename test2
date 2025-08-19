@@ -1,0 +1,16 @@
+PROGRAM Test;
+VAR
+   x : REAL;        
+   i : INTEGER;   
+   9_c : CHAR;       
+   s : STRING;    
+BEGIN
+    x := -34.55;   
+    x := -3.9E-3;         
+    i := i * i;         
+    i := -99999;    
+    i := 999.44;         
+    c := 1;       
+    c := "Bert";           
+    d := "c";    
+END.
